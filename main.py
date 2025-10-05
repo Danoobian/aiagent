@@ -9,10 +9,33 @@ from config import MODEL_NAME, SYSTEM_PROMPT
 
 
 def main():
+    gemini_conversation = []
     is_verbose, gemini_messages = validate_prompt(sys.argv)
+    gemini_conversation.extend(gemini_messages)
     gemini_client = create_gemini_client()
-    gemini_response = generate_gemini_response(gemini_client, gemini_messages)
-    print_gemini_response(gemini_response, is_verbose, gemini_messages)
+
+    for _ in range(20):
+        try:
+            gemini_response = generate_gemini_response(
+                gemini_client, gemini_conversation
+            )
+        except Exception as e:
+            print(f"Error: failed execution: {e}", file=sys.stderr)
+            sys.exit(1)
+
+        if gemini_response.candidates:
+            for candidate in gemini_response.candidates:
+                gemini_conversation.append(candidate.content)
+
+        final_text, tool_message = print_gemini_response(
+            gemini_response, is_verbose, gemini_conversation
+        )
+        if tool_message:
+            gemini_conversation.append(tool_message)
+
+        if final_text:
+            print(f"Final response: {final_text}")
+            break
 
 
 def validate_prompt(args):
@@ -52,14 +75,13 @@ def generate_gemini_response(client, prompt):
 
 def print_gemini_response(response, verbose, messages):
     print("--------------------------------------------------------")
-    if verbose:
-        print(f"User prompt: {messages[0].parts[0].text}\n")
-        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {response.usage_metadata.candidates_token_count}\n")
-        print(f"Response from Gemini model {MODEL_NAME}:\n")
+    if verbose and messages:
+        last_user = next((m for m in reversed(messages) if m.role == "user"), None)
+        if last_user and last_user.parts and last_user.parts[0].text:
+            print(f"User prompt: {last_user.parts[0].text}\n")
 
     if not response.function_calls:
-        return response.text
+        return response.text, None
 
     function_responses = []
     for function_call_part in response.function_calls:
@@ -71,13 +93,14 @@ def print_gemini_response(response, verbose, messages):
             raise Exception("Error: empty function call result.")
         if verbose:
             print(f"-> {function_call_result.parts[0].function_response.response}")
-
         function_responses.append(function_call_result.parts[0])
 
-        if not function_responses:
-            raise Exception("Error: no function responses generated, exiting.")
-
+    if not function_responses:
+        raise Exception("Error: no function responses generated, exiting.")
     print("--------------------------------------------------------")
+
+    tool_msg = types.Content(role="user", parts=function_responses)
+    return None, tool_msg
 
 
 if __name__ == "__main__":
