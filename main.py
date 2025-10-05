@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from config import MODEL_NAME
+from config import MODEL_NAME, SYSTEM_PROMPT
 
 
 def main():
@@ -42,6 +42,7 @@ def generate_gemini_response(client, prompt):
     response = client.models.generate_content(
         model=MODEL_NAME,
         contents=prompt,
+        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
     return response
 
