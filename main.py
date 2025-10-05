@@ -8,9 +8,7 @@ from config import MODEL_NAME
 def main():
     gemini_client = create_gimini_client()
     gemini_response = generate_gemini_response(gemini_client)
-    print(f"--- Response from Gemini, model: {MODEL_NAME} ---")
-    print(gemini_response.text)
-    print("-------------------------------------------------")
+    print_gemini_response(gemini_response)
 
 
 def create_gimini_client():
@@ -22,9 +20,18 @@ def create_gimini_client():
 
 def generate_gemini_response(client):
     response = client.models.generate_content(
-        model=MODEL_NAME, contents="Why is the sky blue?"
+        model=MODEL_NAME,
+        contents="Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.",
     )
     return response
+
+
+def print_gemini_response(response):
+    print(f"--- Response from Gemini, model: {MODEL_NAME} ---")
+    print(response.text)
+    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+    print("-------------------------------------------------")
 
 
 if __name__ == "__main__":
