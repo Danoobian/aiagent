@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from call_function import available_functions
+from call_function import available_functions, call_function
 from config import MODEL_NAME, SYSTEM_PROMPT
 
 
@@ -59,10 +59,23 @@ def print_gemini_response(response, verbose, messages):
         print(f"Response from Gemini model {MODEL_NAME}:\n")
 
     if not response.function_calls:
-        print(response.text)
-    else:
-        for function_call in response.function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+        return response.text
+
+    function_responses = []
+    for function_call_part in response.function_calls:
+        function_call_result = call_function(function_call_part, verbose)
+        if (
+            not function_call_result.parts
+            or not function_call_result.parts[0].function_response
+        ):
+            raise Exception("Error: empty function call result.")
+        if verbose:
+            print(f"-> {function_call_result.parts[0].function_response.response}")
+
+        function_responses.append(function_call_result.parts[0])
+
+        if not function_responses:
+            raise Exception("Error: no function responses generated, exiting.")
 
     print("--------------------------------------------------------")
 
