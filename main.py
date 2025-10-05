@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from google import genai
 
@@ -6,9 +7,18 @@ from config import MODEL_NAME
 
 
 def main():
+    user_prompt = validate_prompt(sys.argv)
     gemini_client = create_gimini_client()
-    gemini_response = generate_gemini_response(gemini_client)
+    gemini_response = generate_gemini_response(gemini_client, user_prompt)
     print_gemini_response(gemini_response)
+
+
+def validate_prompt(args):
+    if len(args) == 1:
+        print("ERROR: no prompt given")
+        print("usage: 'uv run main.py <required_prompt>'")
+        sys.exit(1)
+    return " ".join(args[1:])
 
 
 def create_gimini_client():
@@ -18,10 +28,10 @@ def create_gimini_client():
     return client
 
 
-def generate_gemini_response(client):
+def generate_gemini_response(client, prompt):
     response = client.models.generate_content(
         model=MODEL_NAME,
-        contents="Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.",
+        contents=prompt,
     )
     return response
 
