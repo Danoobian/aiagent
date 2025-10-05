@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from call_function import available_functions
 from config import MODEL_NAME, SYSTEM_PROMPT
 
 
@@ -42,25 +43,28 @@ def generate_gemini_response(client, prompt):
     response = client.models.generate_content(
         model=MODEL_NAME,
         contents=prompt,
-        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+        config=types.GenerateContentConfig(
+            tools=[available_functions], system_instruction=SYSTEM_PROMPT
+        ),
     )
     return response
 
 
 def print_gemini_response(response, verbose, messages):
+    print("--------------------------------------------------------")
     if verbose:
-        print("--------------------------------------------------------")
         print(f"User prompt: {messages[0].parts[0].text}\n")
-        print(f"Response from Gemini model {MODEL_NAME}:\n")
-        print(response.text)
         print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
-        print("--------------------------------------------------------")
-    else:
-        print("--------------------------------------------------------")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}\n")
         print(f"Response from Gemini model {MODEL_NAME}:\n")
+
+    if not response.function_calls:
         print(response.text)
-        print("--------------------------------------------------------")
+    else:
+        for function_call in response.function_calls:
+            print(f"Calling function: {function_call.name}({function_call.args})")
+
+    print("--------------------------------------------------------")
 
 
 if __name__ == "__main__":
