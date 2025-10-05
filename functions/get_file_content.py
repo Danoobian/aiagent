@@ -21,4 +21,4 @@ def get_file_content(working_directory, file_path):
             )
         return file_contents_string
     except Exception as e:
-        return f"Error during reading the file: {e}"
+        return f"Error: reading text file: {e}"
