@@ -8,22 +8,27 @@ from config import MODEL_NAME
 
 
 def main():
-    gemini_messages = validate_prompt(sys.argv)
+    is_verbose, gemini_messages = validate_prompt(sys.argv)
     gemini_client = create_gemini_client()
     gemini_response = generate_gemini_response(gemini_client, gemini_messages)
-    print_gemini_response(gemini_response)
+    print_gemini_response(gemini_response, is_verbose, gemini_messages)
 
 
 def validate_prompt(args):
+    verbose = False
     if len(args) == 1:
         print("ERROR: no prompt given")
         print("usage: 'uv run main.py <required_prompt>'")
         sys.exit(1)
+    elif "--verbose" in args:
+        args.remove("--verbose")
+        verbose = True
+
     user_prompt = " ".join(args[1:])
     messages = [
         types.Content(role="user", parts=[types.Part(text=user_prompt)]),
     ]
-    return messages
+    return verbose, messages
 
 
 def create_gemini_client():
@@ -41,13 +46,20 @@ def generate_gemini_response(client, prompt):
     return response
 
 
-def print_gemini_response(response):
-    print("--------------------------------------------------------")
-    print(f"Response from Gemini model {MODEL_NAME}:\n")
-    print(response.text)
-    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
-    print("--------------------------------------------------------")
+def print_gemini_response(response, verbose, messages):
+    if verbose:
+        print("--------------------------------------------------------")
+        print(f"User prompt: {messages[0].parts[0].text}\n")
+        print(f"Response from Gemini model {MODEL_NAME}:\n")
+        print(response.text)
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+        print("--------------------------------------------------------")
+    else:
+        print("--------------------------------------------------------")
+        print(f"Response from Gemini model {MODEL_NAME}:\n")
+        print(response.text)
+        print("--------------------------------------------------------")
 
 
 if __name__ == "__main__":
