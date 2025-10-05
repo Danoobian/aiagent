@@ -14,11 +14,23 @@ def run_python_file(working_directory, file_path, args=[]):
         return f'Error: "{file_path}" is not a Python file.'
 
     try:
-        cmd_to_run = ["python3", file_path]
-        cmd_to_run.extend(args)
+        cmd_to_run = ["python", file_path]
+        if args:
+            cmd_to_run.extend(args)
         completed_process = subprocess.run(
-            cmd_to_run, timeout=30, capture_output=True, cwd=abs_working_path
+            cmd_to_run,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            cwd=abs_working_path,
         )
-        return f"STDOUT: {completed_process.stdout}\nSTDERR: {completed_process.stderr}"
+        output = []
+        if completed_process.stdout:
+            output.append(f"STDOUT: {completed_process.stdout}")
+        if completed_process.stderr:
+            output.append(f"STDOUT: {completed_process.stderr}")
+        if completed_process.returncode != 0:
+            output.append(f"Process exited with code {completed_process.returncode}")
+        return "\n".join(output) if output else "No output produced."
     except Exception as e:
         return f"Error: executing Python file: {e}"
